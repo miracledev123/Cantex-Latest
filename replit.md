@@ -282,6 +282,12 @@ The project is deployed on **Replit Autoscale** at:
 
 To republish after changes: use the **Publish** button in the Replit header and select Autoscale.
 
+### uv / Python build fix (important)
+
+Replit's production build container sets `UV_PROJECT_ENVIRONMENT=/home/runner/workspace/.pythonlibs` via Nix but creates that directory with only a `lib/` subdirectory (no Python binary). This causes `uv lock` to fail with "not a valid Python environment".
+
+**Fix applied**: A production-scoped `UV_PROJECT_ENVIRONMENT=/home/runner/workspace/.venv` env var is set via Replit's environment-secrets system. In the build container this overrides the Nix-set value, so uv creates a fresh venv at `.venv` and `uv lock` succeeds. `.venv` is in `.gitignore`.
+
 ---
 
 ## Common tasks

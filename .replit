@@ -57,6 +57,9 @@ externalPort = 3000
 KEEPALIVE_URL = "https://cantex-swapzip--bot-2026.replit.app/api/ping"
 CANTEX_BASE_URL = "https://api.cantex.io"
 
+[userenv.production]
+UV_PROJECT_ENVIRONMENT = "/home/runner/workspace/.venv"
+
 [nix]
 channel = "stable-25_05"
 packages = ["cargo", "libiconv", "libxcrypt", "openssl", "pkg-config", "postgresql", "rustc"]
