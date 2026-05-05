@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,13 @@ function ReconcileButton({ swapId, swapCreatedAt, onSettled }: {
   swapCreatedAt: string;
   onSettled: (outcome: "success" | "not_landed", message: string) => void;
 }) {
-  const ageSec = (Date.now() - new Date(swapCreatedAt).getTime()) / 1000;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const ageSec = (now - new Date(swapCreatedAt).getTime()) / 1000;
   const eligible = ageSec >= RECONCILE_MIN_AGE_SEC;
 
   const { mutate, isPending } = useReconcileSwap({
