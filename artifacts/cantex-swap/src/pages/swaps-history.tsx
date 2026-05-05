@@ -14,12 +14,16 @@ import {
   getListSwapsQueryKey,
   useListAccounts,
   getListAccountsQueryKey,
+  useReconcileSwap,
 } from "@workspace/api-client-react";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Clock, Zap } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRightLeft, ChevronLeft, ChevronRight, CheckCircle2, XCircle, Clock, Zap, RefreshCw } from "lucide-react";
 import { formatTimeAgo } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
+
+const RECONCILE_MIN_AGE_SEC = 240;
 
 const TOKEN_STYLE: Record<string, string> = {
   USDCx: "bg-blue-500/15 text-blue-300 border-blue-500/30",
@@ -60,11 +64,64 @@ const STATUS_TABS: { key: StatusFilter; label: string; icon: React.ReactNode }[]
   { key: "pending", label: "Pending", icon: <Clock className="w-3 h-3" /> },
 ];
 
+function ReconcileButton({ swapId, swapCreatedAt, onSettled }: {
+  swapId: string;
+  swapCreatedAt: string;
+  onSettled: (outcome: "success" | "not_landed", message: string) => void;
+}) {
+  const ageSec = (Date.now() - new Date(swapCreatedAt).getTime()) / 1000;
+  const eligible = ageSec >= RECONCILE_MIN_AGE_SEC;
+
+  const { mutate, isPending } = useReconcileSwap({
+    mutation: {
+      onSuccess: (data) => {
+        onSettled(data.outcome as "success" | "not_landed", data.message);
+      },
+      onError: (err: unknown) => {
+        const msg = (err as { message?: string })?.message ?? "Reconcile failed";
+        onSettled("not_landed", msg);
+      },
+    },
+  });
+
+  if (!eligible) {
+    const waitSec = Math.ceil(RECONCILE_MIN_AGE_SEC - ageSec);
+    return (
+      <span className="text-[9px] text-muted-foreground/50 font-mono">
+        reconcile in {waitSec}s
+      </span>
+    );
+  }
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={isPending}
+      onClick={() => mutate({ id: swapId })}
+      className="h-6 px-2 text-[10px] text-amber-400 border-amber-600/40 hover:bg-amber-500/10 hover:text-amber-300"
+      title="Check account balances and mark this swap as success if the trade settled on-chain"
+    >
+      {isPending ? (
+        <RefreshCw className="w-3 h-3 animate-spin" />
+      ) : (
+        <>
+          <RefreshCw className="w-3 h-3 mr-1" />
+          Reconcile
+        </>
+      )}
+    </Button>
+  );
+}
+
 export default function SwapsHistory() {
   const [limit, setLimit] = useState<number>(50);
   const [offset, setOffset] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [accountId, setAccountId] = useState<string | undefined>(undefined);
+  const [reconcileMessages, setReconcileMessages] = useState<Record<string, { outcome: string; msg: string }>>({});
+
+  const queryClient = useQueryClient();
 
   const { data: accounts = [] } = useListAccounts({
     query: { queryKey: getListAccountsQueryKey(), refetchInterval: 10_000 },
@@ -78,6 +135,13 @@ export default function SwapsHistory() {
       placeholderData: (prev) => prev,
     },
   });
+
+  const handleReconcileSettled = (swapId: string, outcome: "success" | "not_landed", message: string) => {
+    setReconcileMessages((prev) => ({ ...prev, [swapId]: { outcome, msg: message } }));
+    if (outcome === "success") {
+      queryClient.invalidateQueries({ queryKey: getListSwapsQueryKey(params) });
+    }
+  };
 
   const allItems = page?.items ?? [];
   const items = statusFilter === "all"
@@ -227,6 +291,7 @@ export default function SwapsHistory() {
                   {items.map((swap) => {
                     const isSuccess = swap.status === "success";
                     const isPending = swap.status === "pending";
+                    const reconcileInfo = reconcileMessages[swap.id];
                     return (
                       <tr
                         key={swap.id}
@@ -250,7 +315,7 @@ export default function SwapsHistory() {
                           <RouteDisplay leg={swap.leg} />
                         </td>
                         <td className="px-4 py-2.5">
-                          <div className="flex flex-col gap-0.5 items-start">
+                          <div className="flex flex-col gap-1 items-start">
                             {isSuccess ? (
                               <Badge variant="outline" className="text-[10px] text-emerald-400 border-emerald-700 bg-emerald-500/10">
                                 success
@@ -273,6 +338,29 @@ export default function SwapsHistory() {
                                 {swap.reactionTimeMs < 1000
                                   ? `${swap.reactionTimeMs}ms`
                                   : `${(swap.reactionTimeMs / 1000).toFixed(2)}s`}
+                              </span>
+                            )}
+                            {isPending && (
+                              <ReconcileButton
+                                swapId={swap.id}
+                                swapCreatedAt={swap.createdAt}
+                                onSettled={(outcome, msg) =>
+                                  handleReconcileSettled(swap.id, outcome, msg)
+                                }
+                              />
+                            )}
+                            {reconcileInfo && (
+                              <span
+                                className={`text-[9px] font-mono max-w-[180px] leading-tight ${
+                                  reconcileInfo.outcome === "success"
+                                    ? "text-emerald-400"
+                                    : "text-amber-400/70"
+                                }`}
+                                title={reconcileInfo.msg}
+                              >
+                                {reconcileInfo.outcome === "success"
+                                  ? "✓ Marked success"
+                                  : "Not settled yet"}
                               </span>
                             )}
                           </div>

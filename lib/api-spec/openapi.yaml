@@ -229,6 +229,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/SwapsPage"
 
+  /swaps/{id}/reconcile:
+    post:
+      operationId: reconcileSwap
+      tags: [swaps]
+      summary: Manually reconcile a pending swap that missed the 240s confirmation window
+      description: |
+        Fetches current account balances from the DB and applies the same
+        heuristic used by the background reconciler: if the buy-token balance
+        is above dust OR the sell-token balance dropped below 50% of the
+        sell amount, the swap is marked success. Returns `not_landed` if
+        the balance check shows the swap has not yet settled.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reconcile result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconcileResult"
+        "404":
+          description: Swap or account not found
+        "409":
+          description: Swap is not pending or not old enough yet
+
   /activity:
     get:
       operationId: listActivity
@@ -597,6 +626,19 @@ components:
         offset:
           type: integer
           minimum: 0
+
+    ReconcileResult:
+      type: object
+      required: [outcome, message]
+      properties:
+        outcome:
+          type: string
+          enum: [success, not_landed]
+        message:
+          type: string
+        swap:
+          $ref: "#/components/schemas/SwapEvent"
+          nullable: true
 
     ActivityPage:
       type: object

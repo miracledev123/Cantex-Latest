@@ -25,6 +25,7 @@ import type {
   HealthStatus,
   ListActivityParams,
   ListSwapsParams,
+  ReconcileResult,
   SwapsPage,
   ToggleAccountPauseBody,
   ToggleBotBody,
@@ -947,6 +948,88 @@ export function useListSwaps<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Manually reconcile a pending swap that missed the 240s confirmation window
+ */
+export const getReconcileSwapUrl = (id: string) => {
+  return `/api/swaps/${id}/reconcile`;
+};
+
+export const reconcileSwap = async (
+  id: string,
+  options?: RequestInit,
+): Promise<ReconcileResult> => {
+  return customFetch<ReconcileResult>(getReconcileSwapUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getReconcileSwapMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reconcileSwap>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reconcileSwap>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["reconcileSwap"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reconcileSwap>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+    return reconcileSwap(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReconcileSwapMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reconcileSwap>>
+>;
+export type ReconcileSwapMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Manually reconcile a pending swap that missed the 240s confirmation window
+ */
+export const useReconcileSwap = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reconcileSwap>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reconcileSwap>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getReconcileSwapMutationOptions(options));
+};
 
 /**
  * @summary Paginated bot activity log

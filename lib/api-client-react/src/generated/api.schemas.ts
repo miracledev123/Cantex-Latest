@@ -236,6 +236,20 @@ export type ToggleBotBody = {
   running: boolean;
 };
 
+export type ReconcileResultOutcome =
+  (typeof ReconcileResultOutcome)[keyof typeof ReconcileResultOutcome];
+
+export const ReconcileResultOutcome = {
+  success: "success",
+  not_landed: "not_landed",
+} as const;
+
+export interface ReconcileResult {
+  outcome: ReconcileResultOutcome;
+  message: string;
+  swap?: SwapEvent | null;
+}
+
 export type ListSwapsParams = {
   /**
    * @minimum 1
