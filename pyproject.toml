@@ -1,0 +1,22 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "cantex-sdk",
+    "cantex-swap-worker",
+    "cryptography>=47.0.0",
+    "psycopg-pool>=3.3.0",
+    "psycopg[binary]>=3.2",
+]
+
+[tool.uv.workspace]
+members = [
+    "vendor/cantex_sdk",
+    "bot-worker",
+]
+
+[tool.uv.sources]
+cantex-sdk = { workspace = true }
+cantex-swap-worker = { workspace = true }

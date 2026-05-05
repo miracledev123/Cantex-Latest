@@ -1,0 +1,593 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 16.10
+-- Dumped by pg_dump version 17.5
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: accounts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.accounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    operator_key_enc text NOT NULL,
+    trading_key_enc text NOT NULL,
+    party_address text,
+    paused boolean DEFAULT false NOT NULL,
+    status text DEFAULT 'unknown'::text NOT NULL,
+    status_message text,
+    swaps_today integer DEFAULT 0 NOT NULL,
+    total_swaps integer DEFAULT 0 NOT NULL,
+    swaps_today_date text,
+    balance_usdcx numeric(40,18) DEFAULT '0'::numeric NOT NULL,
+    balance_cc numeric(40,18) DEFAULT '0'::numeric NOT NULL,
+    balance_cbtc numeric(40,18) DEFAULT '0'::numeric NOT NULL,
+    opening_cc_today numeric(40,18),
+    opening_cc_date text,
+    position_usdcx_spent numeric(40,18) DEFAULT '0'::numeric NOT NULL,
+    position_cbtc_held numeric(40,18) DEFAULT '0'::numeric NOT NULL,
+    last_checked_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.accounts OWNER TO postgres;
+
+--
+-- Name: activity; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.activity (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    account_id uuid,
+    account_name text,
+    level text NOT NULL,
+    message text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.activity OWNER TO postgres;
+
+--
+-- Name: bot_settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.bot_settings (
+    id text DEFAULT 'singleton'::text NOT NULL,
+    max_trades_per_day integer DEFAULT 30 NOT NULL,
+    swap_mode text DEFAULT 'USDCx_CBTC_BACK_AND_FORTH'::text NOT NULL,
+    poll_interval_sec numeric(10,3) DEFAULT '3'::numeric NOT NULL,
+    take_profit_pct numeric(12,6) DEFAULT '0'::numeric NOT NULL,
+    stop_loss_pct numeric(12,6) DEFAULT '0'::numeric NOT NULL,
+    daily_drawdown_limit_cc numeric(20,6) DEFAULT '0'::numeric NOT NULL,
+    max_cc_per_trade numeric(20,6) DEFAULT '0'::numeric NOT NULL,
+    gas_reserved_cc numeric(20,6) DEFAULT 1.0 NOT NULL,
+    max_canton_gas_fee_cc numeric(20,6) DEFAULT 0.24 NOT NULL,
+    fee_watch_interval_sec numeric(10,3) DEFAULT '3'::numeric NOT NULL,
+    random_delay_min_sec numeric(10,3) DEFAULT '10'::numeric NOT NULL,
+    random_delay_max_sec numeric(10,3) DEFAULT '15'::numeric NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.bot_settings OWNER TO postgres;
+
+--
+-- Name: bot_state; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.bot_state (
+    id text DEFAULT 'singleton'::text NOT NULL,
+    running boolean DEFAULT true NOT NULL,
+    started_at timestamp with time zone,
+    current_gas_fee_cc numeric(20,6),
+    last_swap_at timestamp with time zone,
+    last_worker_heartbeat_at timestamp with time zone,
+    total_swaps_all_time integer DEFAULT 0 NOT NULL,
+    swaps_today_count integer DEFAULT 0 NOT NULL,
+    swaps_today_date text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.bot_state OWNER TO postgres;
+
+--
+-- Name: swaps; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.swaps (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    account_id uuid NOT NULL,
+    account_name text NOT NULL,
+    leg text NOT NULL,
+    status text NOT NULL,
+    sell_amount numeric(40,18),
+    received_amount numeric(40,18),
+    gas_fee_cc numeric(20,6),
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.swaps OWNER TO postgres;
+
+--
+-- Data for Name: accounts; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.accounts (id, name, operator_key_enc, trading_key_enc, party_address, paused, status, status_message, swaps_today, total_swaps, swaps_today_date, balance_usdcx, balance_cc, balance_cbtc, opening_cc_today, opening_cc_date, position_usdcx_spent, position_cbtc_held, last_checked_at, created_at) FROM stdin;
+84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	Pqy/7sdxrcfgjDIJ:9XeqWeRkvygrDB08K7Yj7A==:jh3GMwD0poXgg/GXqBdnwbLGr9Ic00wKDSrj7byHr9S27H8CwciTE/yvcjUTUT0TltnWWuDaQywRMevomEW5Og==	qUnHKT9N7KUBZkjq:QWmLotJU++pMRIbN8GhBnA==:KlNsCKx2xmkjXBmwaY+dfKmRCPJ7SrZatvOy4T67a0QVkASak54PuEwvaUBbKxZV5nTQTNfZvmveWlbv+025Cg==	\N	t	ok	\N	0	0	2026-04-28	2.076692625500000000	3.669800000000000000	0.000000000000000000	3.669800000000000000	2026-04-28	0.000000000000000000	0.000000000000000000	2026-04-28 13:33:30.714582+00	2026-04-27 16:34:46.184931+00
+\.
+
+
+--
+-- Data for Name: activity; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.activity (id, account_id, account_name, level, message, created_at) FROM stdin;
+193a6a0b-376e-4aa8-876a-6dcd6a99e85a	\N	\N	info	Bot worker started	2026-04-27 15:54:19.795161+00
+53493bdb-d711-4035-9fbc-a0f23ff0ab83	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:54:19.816837+00
+7aa2ae10-9d58-4c62-b363-3b519e41803b	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:55:19.997762+00
+9d294a7b-905d-4355-91bb-b2ea6aca3a25	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:56:20.19053+00
+4e6febc8-36ae-4a93-a119-1414c810a8de	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:57:20.367803+00
+65e60bca-7f77-4576-b6b5-856c2538e9c8	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:58:20.585037+00
+4e4c8653-410c-4d59-8cf9-f95dd4b62d65	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 15:59:20.788281+00
+e53b1e5d-7eba-4f35-90d9-d2f3a95d90a5	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:00:20.978759+00
+3a091944-11bb-45bb-86b7-fd00d355b927	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:01:21.157251+00
+9423c221-30a7-4eae-ad06-2995b42cd000	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:02:21.338636+00
+4ba44a0b-465b-4835-97da-9f5ec238d2f7	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:03:21.538836+00
+1e8de4ff-a546-4c82-a127-9fb5a59f474b	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:04:21.742275+00
+4704f137-f35d-4ef2-8fa5-c445f0874b03	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:05:21.952468+00
+112c15b3-9171-4b42-a7ef-5f7adfe47e07	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:06:22.132994+00
+6c7475d8-20ff-4f5b-9f3c-58dbbc10ba06	\N	\N	warn	Cantex network is not configured (CANTEX_BASE_URL unset). Bot is in inspect-only mode; no swaps will execute.	2026-04-27 16:07:22.311583+00
+1fe138e6-dead-4b3f-a0df-5df32b067326	\N	\N	info	Bot worker started	2026-04-27 16:08:33.085031+00
+5dda4b81-a3af-417f-b54d-996df3303aa3	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:08:33.136212+00
+cb6d6205-f276-401f-8faf-803f08953e8a	\N	\N	info	Bot worker started	2026-04-27 16:08:57.340939+00
+7c7b42d7-6e9a-4b51-9d04-ffddca04d327	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:08:57.352996+00
+03e5985f-fa4d-4e90-9a7b-824330248cfb	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:09:57.574001+00
+4d0c4dfe-72d1-4666-b984-1c6bf124e0a6	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:10:57.743767+00
+95ce74a6-2efa-45df-8cd6-464d0a53c8d4	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:11:57.878951+00
+e24bfc50-78e1-4eac-822e-e2e210a92551	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:12:58.058378+00
+50c3e4dd-4f61-48c6-8078-d7bd1c15a486	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:13:58.642152+00
+a73b9f6c-244b-48e6-82e2-0b8c14063b59	\N	\N	warn	cantex_sdk is not installed. Upload the Cantex SDK source folder into the project (it is a private package not on PyPI), then run `uv pip install ./path/to/cantex_sdk` to enable live trading.	2026-04-27 16:14:58.80412+00
+ca445c17-96c7-49c2-968c-1bc39c8e9a75	\N	\N	info	Bot worker started	2026-04-27 16:15:41.332808+00
+270dd8ae-60bc-4064-b219-cb900693da61	\N	\N	warn	Could not read CC network gas fee from Cantex	2026-04-27 16:15:41.340275+00
+04de77ce-49ec-4059-8d57-45b1cfe4c5e7	\N	\N	warn	Could not read CC network gas fee from Cantex	2026-04-27 16:16:41.517319+00
+71986e5a-061d-4a6d-9a18-e20ba0a40615	\N	\N	warn	Could not read CC network gas fee from Cantex	2026-04-27 16:17:41.677944+00
+dbc60f48-3b8f-48b1-a7cc-7fd0b9c9db37	\N	\N	warn	Could not read CC network gas fee from Cantex	2026-04-27 16:18:41.840082+00
+7bf8d8b7-fcba-4e56-8e65-aa7fbaca3290	\N	\N	info	Bot worker started	2026-04-27 16:18:43.596162+00
+12d96b97-69bc-4aeb-b7d9-5b61982bfac5	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 16:18:43.602564+00
+00291037-f2d4-4768-b69d-26f17711c009	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 16:23:44.496969+00
+49b5d7e0-b114-4cfc-9d6c-978ee8d85cf1	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 16:28:45.356846+00
+fdec328a-5c62-4ba7-9cdd-a2733b221890	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 16:33:46.164585+00
+8c44f6b5-a22d-494c-a4e7-f5bfbfa330c4	\N	\N	info	Bot worker started	2026-04-27 16:33:49.471546+00
+2afcb396-159a-4269-8905-7c05c636fdf1	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 16:33:49.483035+00
+fc91a146-ac03-470c-a42b-338f67d69a71	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:34:47.002159+00
+d5ab7525-bd89-496d-8248-fbc36f1cfa1c	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:34:47.004135+00
+0b21e224-a638-45db-955b-55370b5a7804	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:35:48.192314+00
+0fcd007c-535a-4b45-9b22-91a9ffc19f3b	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:35:48.206989+00
+68434aa5-83dc-44ec-b011-aec2e8b68f47	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:36:49.389869+00
+dbaf5ff1-ffe7-4952-97c0-1b2115c556f8	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:36:49.392554+00
+6391a066-5fb8-4993-8cce-ad7a67c58204	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:37:50.563555+00
+2c819cc5-2427-41d0-ba45-92dc392f2ce0	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:37:50.568239+00
+659e0eb0-5b77-4c07-9580-ffc4b5a3a6da	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:38:51.765539+00
+fc218c25-d185-4d56-9106-02979fa6db16	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:38:51.767417+00
+54ba9dec-bb46-4dda-a30f-ed27380c0500	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:39:52.973248+00
+a302261f-ab3d-4253-8c0e-059e116c5f98	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:39:52.975859+00
+a4cb8110-34b7-40dd-bca4-fc41ecd8a7e2	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:40:56.128865+00
+57b0e05c-44f6-4832-b933-faaa4bfebeef	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:41:59.281588+00
+265aa50e-6cd3-4f47-86ff-576bebdb3691	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:43:00.462363+00
+1b6b36c9-403c-4b85-a58b-f74110e88d7c	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:44:01.649309+00
+58e3e507-54ea-44be-8353-139c3a354e5e	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:45:02.902916+00
+c3c791b4-9a7c-46ac-9a55-b022559f3316	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:46:04.100166+00
+5af58f5d-ad6c-4e24-a077-add5b2c5f345	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:47:05.28763+00
+28eb2504-deac-4be4-b03d-2e08c6704bda	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:48:06.578651+00
+f5228fca-aacf-4b72-84e4-c532df24a4be	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:49:07.797686+00
+df4d64be-a3c6-4082-ad59-10fdef1976f5	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:50:08.975514+00
+c8031ca8-824f-401f-b58e-b9deb450d5f4	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:51:10.189507+00
+20375ce7-8648-48a5-b95a-912507524cd6	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:52:11.389681+00
+ee0acf31-962f-4864-bab3-4093eaaec7da	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:53:12.575789+00
+822e6c15-32a2-45d5-bae9-56ae6dcc478d	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:54:13.76043+00
+ff4a7003-0748-43f7-b8f9-29601ec09255	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:55:14.990728+00
+6e86e573-1bf8-496c-9e3d-8b50130f2167	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:56:16.194895+00
+d70e8e44-6401-495b-a71a-d38b5d558739	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:57:17.386057+00
+3e6204ac-b317-4744-89a6-cce8b22f2809	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:58:18.56819+00
+f20d302f-6af3-4fa1-81b7-c3e1722ba76f	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:59:19.764433+00
+3b4fbe3a-887a-4529-a58e-636a44f7be3a	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:40:56.10831+00
+34399035-b45f-442a-a750-09fb75d483b9	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:41:59.283689+00
+57ff0d7d-2c25-4256-817e-c6e5c7ce3ee5	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:43:00.465069+00
+e8f6779b-28ea-4956-8437-8c8462f73cb0	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:44:01.651642+00
+15cc53f1-28d1-4718-a942-732fdee9c5e2	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:45:02.897749+00
+2fa0c0d5-cabd-4bab-86c4-8a004fb5cda6	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:46:04.09572+00
+cb2a3603-5e86-4b9b-a9fa-5ac82c552f67	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:47:05.289895+00
+24a190b4-d973-475a-a241-0b79095fd83d	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:48:06.565292+00
+716877c9-bded-4200-bff6-9fd6361cc854	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:49:07.793092+00
+9abcd9a3-3b04-41e3-a533-2a2ecbd05bf1	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:50:08.981127+00
+5cb269c4-44e1-49c9-b2ea-3cc295fecad2	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:51:10.192014+00
+a8233b68-8773-4be9-b2cc-85932765b5de	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:52:11.387388+00
+7fd9353f-ca35-4ec5-bca9-b351db223e48	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:53:12.581207+00
+7f50d4db-a011-478b-a883-74d59aa1197c	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:54:13.75747+00
+870fe4ea-d11c-4555-882f-300b7995faa7	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:55:14.987006+00
+b3341cb5-5a99-4859-9e1e-6d5a49e50945	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:56:16.192903+00
+10d1d1c9-0bf5-4e9e-aed9-0c9d57ceae0f	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:57:17.382969+00
+4427de98-e353-4367-8932-ea14568fd986	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:58:18.569938+00
+e8368cb2-0471-4598-bc36-1920c59b57c5	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 16:59:19.781305+00
+1d005847-8c18-4a9c-a1a9-2b29216f9ff7	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:00:20.969192+00
+88b32c68-aa62-463d-bc30-b622bb2620f8	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:00:20.971981+00
+273ac29e-373a-45cc-b06a-1b8c5df9be0f	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:01:22.162572+00
+9d947704-86b1-44a2-b4d5-e7f3a34d322e	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:01:22.16507+00
+1f376cdf-40a9-4628-aa53-8ea0c9325234	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:02:23.346172+00
+3fcf2cf9-1046-448e-97a6-11228958cca8	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:02:23.348613+00
+8f67c035-364c-42d8-b0ce-ea0177f7cf46	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:03:24.520225+00
+de4283c2-db65-4da4-90ab-53b49a9f6e4b	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:03:24.523052+00
+73d47b8b-af73-420f-8ee4-585317419f75	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:04:25.805934+00
+1780a381-29e3-4fd0-84c2-1da904649f51	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:04:25.842965+00
+c5613620-d2e7-49c6-ae06-f4c5d4f5b4f1	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:05:27.027924+00
+eb45637c-68ad-449a-9bdc-ed25867478ed	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:05:27.030319+00
+319d1c06-1ab2-4afc-a294-be6cae7ad0c2	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:06:28.202805+00
+622d225e-02c6-4589-b2ac-4119561e21ad	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:06:28.239676+00
+1c1d85b2-020c-4ec9-b20c-b97e0685af63	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:07:29.397224+00
+781b54ee-71d8-47d1-bb28-768bf733863a	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:07:29.398957+00
+72c0b396-9f8c-4f69-a0b1-37ed1519e422	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:08:30.588414+00
+f30e9d10-3de7-4a22-8aab-49b73c327f50	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:08:30.593863+00
+d5ea08b4-2f3c-4bbb-928d-90885c625bc5	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:09:31.749478+00
+6a7c5564-07c6-4884-8558-8878df842f54	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:09:31.755428+00
+ce49e3ff-193f-413a-af84-320f523bfae7	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:10:32.937242+00
+0c23e3a9-bf3a-43b5-b218-7507de079282	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:10:32.939946+00
+6118d778-3b29-49a0-922f-641c5ada3c4e	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:11:34.127328+00
+2253de86-621e-4a9c-be02-5c4dd5fe7c03	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:11:34.12999+00
+8add008c-7ab0-4d13-985b-8ffeaba89a96	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:12:35.321944+00
+d347435b-7798-4960-8f62-12cc91878b30	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 17:12:35.325564+00
+b05b1120-057c-4c14-a9ee-c43fde1fdfca	\N	\N	info	Bot worker started	2026-04-27 18:02:24.53655+00
+371f54de-5fa8-4186-861a-bf6c26e20dfa	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:02:25.013841+00
+733f9c3d-3730-46b8-86d6-3ba8fce76e39	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:03:26.223518+00
+5350cb61-e573-4f2b-aa83-8a38c688b900	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:04:27.406529+00
+179bcec9-384d-4b4c-9e23-1c3a1b9d5502	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:05:28.587183+00
+cac61f91-0cf4-40d1-bcee-47dd8ff84f20	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:06:29.79373+00
+0f3941a1-a558-41e5-9d40-899d2b0e77e4	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:07:31.08932+00
+09dc7aef-1e35-40ce-815d-86d8849a0aa4	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:08:32.277374+00
+a89e5ee2-186a-400a-988b-3558483d0c78	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:09:33.482926+00
+27dda914-dcfb-445b-b674-a2e99010c05d	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:10:34.640725+00
+15d484ad-3d0b-477f-9d0e-292ab5228769	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:11:35.862087+00
+4c1006bc-eff1-4f8b-ad0a-94470e0e7d4f	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:12:37.294535+00
+dcab01cc-5947-4dd8-a446-db52b32a478c	\N	\N	info	Bot paused by user	2026-04-27 18:13:11.954264+00
+0007054e-301c-4a51-bb2a-d720573023b9	\N	\N	info	Bot resumed by user	2026-04-27 18:13:55.822014+00
+b3345b72-42ef-49ea-b2dd-5f7ba64d1631	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 18:13:56.216192+00
+227d02aa-df89-4d4e-9019-8a9de12fb55b	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:14:05.626039+00
+4c8f8104-f990-450e-967e-17a1231d8bf4	\N	\N	info	Bot paused by user	2026-04-27 18:14:55.158615+00
+a8f53820-e394-4e10-a96a-e834508c8ba7	\N	\N	info	Bot resumed by user	2026-04-27 18:15:05.151566+00
+bab97f58-9b1e-4e36-b2af-fb3de2790e40	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-27 18:15:08.932776+00
+67144180-3f20-4ceb-9682-2d8e87e90d70	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 18:18:58.845567+00
+0fcfe568-cd36-4d8d-a67e-bc88304bc686	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-27 18:23:59.963245+00
+829d6536-3097-436e-ae6e-b61c9a1f35e5	\N	\N	info	Bot worker started	2026-04-28 12:07:32.416443+00
+3c1c8fc8-782c-444c-9c5e-ae59a950fdad	\N	\N	info	No accounts configured. Add an account from the dashboard to start gas polling and trading.	2026-04-28 12:07:32.463472+00
+53886224-c29f-4cc4-a0f6-a24a3fa44adc	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-28 12:10:33.474462+00
+89fd9b2a-4473-4544-a6b2-5989b230c7cf	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-28 12:11:34.699142+00
+ebef42fa-054f-4573-bf7d-1b1c9cda625c	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-28 12:12:35.9215+00
+7ea5643c-0cca-4637-b447-6bd4f9b317ca	\N	\N	warn	Could not read CC network gas fee from Cantex (the first account's operator key may be invalid or the API is unreachable)	2026-04-28 12:13:37.175325+00
+820810e1-9528-491a-9a0f-753e6790bea3	\N	\N	info	Bot worker started	2026-04-28 12:14:18.725537+00
+60016b6c-7b65-4559-8ecc-fdf79f36bb3c	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:19.126306+00
+6cf21a73-6762-4555-ad31-27cf610ea2f6	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:19.538329+00
+40f0d2c7-c09a-485f-9d16-ff0e1d918117	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:23.334215+00
+a87674f6-398f-46f3-8b1e-67b8dac37e62	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:27.135541+00
+84a1dd9a-1f64-4e6e-82aa-2a46a202b0f6	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:30.937583+00
+b8a7c367-04ef-4e41-849e-b548b54715b2	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:34.734393+00
+bf3b98ae-491f-448a-938a-d53732a588bc	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:38.64632+00
+c9e3314d-c2a4-4817-b8da-5d78bdaf14cc	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:42.440027+00
+c6770ee9-d3af-4d7e-9327-63793e8203ff	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:46.24848+00
+3dc0ab69-bb75-4ecb-8c13-c328dc06d30a	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:50.042608+00
+0bdfa3ef-793b-4d90-981f-8a447a4a893e	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:53.844134+00
+a77bc060-edf9-4682-b90b-a9f8a6532dce	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:14:57.641035+00
+4b89bdf3-ab77-4ea9-bdcf-d55f5569e19d	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:01.438092+00
+a9273603-62b2-4ae1-89e2-3c496a7b63ea	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:05.240298+00
+e911548c-917e-496e-9b21-14ed6d43a9bf	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:09.038061+00
+d5bf1c2b-8aa3-489e-b361-de6414a8c612	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:12.832548+00
+8bcb48e7-a822-4550-a213-2b9330d2fdad	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:16.629041+00
+649613c7-9d01-48d4-b82f-cd1d3ecd4dc9	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:20.028241+00
+dc4036a0-6499-4894-9dc1-dd9973552b08	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:20.423589+00
+4dad9847-c8e7-4d68-969b-1ef185549dc0	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:24.220754+00
+4bf75ab7-2a6e-41a3-b897-7d46ea6b0bc0	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:28.017068+00
+e1de856e-644f-4c1e-8c1e-057bd455b7d7	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:31.828268+00
+274f939d-a9e0-4e49-a61c-f634ef2a75b5	\N	\N	info	Gas fee 1.1227 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:28:44.630258+00
+b6df4d13-bf9f-4463-a3f3-3b8cf6335f90	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:35.623754+00
+50cd5318-cd7d-43d8-b05a-39fb0b7b59e1	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:39.558079+00
+6b88020f-180c-4fe0-b86b-f9d63700818a	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:43.354719+00
+6e149eaa-99b1-4cdb-adc4-06895f02154c	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:47.15639+00
+556ba897-1ac8-4199-98f2-b560ee49fd91	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:50.95486+00
+a1321ebe-8b1c-4c9e-bbda-7c6393894bbb	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:54.758397+00
+9f5c86d9-2a55-486f-b0ce-90abfb922801	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:15:58.557345+00
+df72552d-8ba7-4dab-8fb3-7f70b0a67c42	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:02.361259+00
+3dc66af7-3ed5-449a-ac8b-8ac267574209	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:06.182216+00
+a302c40b-7253-44b0-a127-3df63531f6d1	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:09.998162+00
+4618ed85-ebca-46e5-a1d8-05e2f1228684	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:13.800031+00
+71a548dc-41f4-427f-9008-531eaa56bada	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:17.604319+00
+4a906e22-3eb7-400a-94b0-907447d03006	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:21.008811+00
+3c77c45f-a456-48cb-ae04-8e3a6af0849e	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n	2026-04-28 12:16:21.407058+00
+f2e87ddc-ef8f-4904-bd61-f85f2625440b	\N	\N	info	Bot worker started	2026-04-28 12:16:22.109484+00
+b8e07719-81a2-4d14-93ea-26170fd3c76e	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:16:22.518639+00
+8c8dc5e4-2f41-4113-ac67-41b9c128389b	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:16:22.928968+00
+a39ee6f8-88dc-4f11-a77d-a23c92193746	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:17:23.400065+00
+0379024a-6cd8-46b9-97a1-3a3010559776	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:17:23.798397+00
+03bb8539-7cf5-4499-913b-336fbf247410	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:18:24.158678+00
+db8f1d45-1c8f-49a1-a81a-2fe155642794	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 400: {"error":"invalid publicKey"}\n. The Cantex API does not recognise the public key derived from this operator key (hex=5c03c1059d72c29e3bf19ca4546807c942c20c5d92aabf6599c52ab47e1cca25, b64=XAPBBZ1ywp478ZykVGgHyULCDF2Sqr9lmcUqtH4cyiU). Check that you pasted the operator private key (Ed25519, 64 hex chars) and not the trading key or the public key, and that this public key is registered on the Cantex account you are targeting.	2026-04-28 12:18:24.558354+00
+56c456b9-1d17-4047-b399-629b09c4d4f7	\N	\N	info	Bot worker started	2026-04-28 12:18:48.637376+00
+eb646a6a-e761-4e86-bb65-305b34854b06	\N	\N	info	Gas fee 0.4726 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:18:50.114856+00
+4e9c7d30-88cc-45be-9a5f-b2a544330ba6	\N	\N	info	Gas fee 0.4132 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:19:27.243485+00
+031a5c91-09e1-459e-8203-c958118a749c	\N	\N	info	Gas fee 0.6454 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:19:58.54905+00
+1f5cc79b-4b30-4705-a1df-bd36b8ed5a2b	\N	\N	info	Gas fee 0.5301 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:20:31.245022+00
+a06c9d5c-c4e1-441c-8ad0-8d9de0897f6d	\N	\N	info	Gas fee 0.4678 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:21:05.931489+00
+bc78913c-434d-4fe8-88f5-166bd1889df3	\N	\N	info	Gas fee 0.3858 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:21:39.170688+00
+939e08c0-5cd7-4085-aa13-8f86a6625834	\N	\N	info	Gas fee 0.6029 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:22:11.469677+00
+bb589ca4-0f46-4344-8851-ff8ace310e86	\N	\N	info	Gas fee 0.4192 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:22:44.669676+00
+f8127762-5a36-434c-8024-6d649e81ad11	\N	\N	info	Gas fee 0.7505 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:23:20.447448+00
+6036ed90-74e4-45d1-8e07-58368068b5bd	\N	\N	info	Gas fee 0.7752 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:23:54.288469+00
+e12a2b7b-4823-4a31-961c-6221f8705055	\N	\N	info	Gas fee 1.0387 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:24:29.367944+00
+df0f8386-31c5-46a5-a0d9-afa424e9b65f	\N	\N	info	Gas fee 0.9907 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:25:00.335276+00
+ec909036-c9a3-4366-8a9a-4a9abffac349	\N	\N	info	Gas fee 0.8177 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:25:31.792772+00
+5bab5aed-98a9-47e3-9acd-5c7b34850df0	\N	\N	info	Gas fee 0.3652 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:26:04.857458+00
+f2ce51a4-a7b2-418a-883c-80132bd84a8d	\N	\N	info	Gas fee 0.5651 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:26:36.442685+00
+a51930b4-8bfe-4c71-8766-519a1738bb56	\N	\N	info	Gas fee 0.6563 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:27:08.588726+00
+3d39659b-0164-4545-8a1d-6a12aa441463	\N	\N	info	Gas fee 1.1018 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:27:40.781644+00
+41dff687-f79c-46bf-bc65-562097e43b9c	\N	\N	info	Gas fee 0.8176 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:28:13.491162+00
+24760de1-8c13-4fe6-a81e-aadc25d17079	\N	\N	info	Gas fee 1.0639 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:29:16.760697+00
+2aed413b-4635-4b52-bee7-3e085d11a6c4	\N	\N	info	Gas fee 1.0301 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:29:47.458667+00
+6bb2eac9-a302-4adf-bce2-5ec3c6d8b6fb	\N	\N	info	Gas fee 0.4540 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:30:22.489357+00
+97109350-3d57-4a90-9300-fa1c8380618b	\N	\N	info	Gas fee 0.3492 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:30:57.336494+00
+9eb84d6b-445c-4ecd-86e5-f12aeee97b85	\N	\N	info	Gas fee 0.4235 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:31:30.040866+00
+d97fef45-0f41-41a0-a2b5-e574e08444dc	\N	\N	info	Gas fee 0.3412 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:32:03.998927+00
+427e5212-b01c-41dc-89ed-8988d9c343fc	\N	\N	info	Gas fee 0.4547 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:32:38.823239+00
+2bec8b91-07fb-4eec-8ec8-4b5f224ab027	\N	\N	info	Gas fee 0.6017 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:33:11.432114+00
+83db9278-3325-439d-b3e3-60d07a1eac53	\N	\N	info	Gas fee 0.4741 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:33:41.860337+00
+53cea6a4-6a31-4080-ae9f-2c9182f6359d	\N	\N	info	Gas fee 1.6157 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:34:12.247378+00
+eb440e2c-47bb-4948-94ad-7a0ec31031db	\N	\N	info	Gas fee 1.5761 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:34:49.517308+00
+b0616386-bce7-493c-bdb9-f876b42690d6	\N	\N	info	Gas fee 0.9469 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:35:23.829653+00
+4437dabc-8d4d-460a-96eb-b5a212bdc58d	\N	\N	info	Gas fee 0.4351 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:35:54.545381+00
+070ac5b6-b471-40fc-8e2f-f1659153ee03	\N	\N	info	Gas fee 0.5058 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:36:25.027678+00
+4b766b20-89a5-4588-9ce4-ca35dd30e646	\N	\N	info	Gas fee 0.3756 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:36:58.270562+00
+3c367fe9-38ab-4800-92fa-9646345ad89c	\N	\N	info	Gas fee 0.3806 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:37:33.523149+00
+5809140b-81a3-4a1e-b748-e446a6863bd2	\N	\N	info	Gas fee 0.3929 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:38:06.941076+00
+2b65c1e3-8a33-4beb-898b-2155857b5041	\N	\N	info	Gas fee 0.3494 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:38:41.991336+00
+1824923e-8c82-4775-9519-79a0ece406f0	\N	\N	info	Gas fee 0.4535 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:39:14.860532+00
+e987da63-bd0c-4012-998f-4790d338d0b8	\N	\N	info	Gas fee 0.4243 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:39:48.123594+00
+231dd73a-cbfd-4e3b-8aef-4beb85123e40	\N	\N	info	Gas fee 0.3465 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:40:21.643461+00
+1b51b1f9-9e82-40d3-9409-e44b4b925585	\N	\N	info	Gas fee 0.2730 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:40:52.627113+00
+f4aa2b75-18aa-4fe8-a31e-b98b4202dbec	\N	\N	info	Gas fee 0.3558 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:41:28.216251+00
+c9f9017e-cd2c-4269-856f-0cd7a3e14933	\N	\N	info	Gas fee 0.4338 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:42:01.834441+00
+8867666a-9991-4337-b146-06e123b28773	\N	\N	info	Gas fee 0.3196 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:42:36.75616+00
+fe89d077-0738-46a4-a6b0-a573c3d4ae08	\N	\N	info	Gas fee 0.5453 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:43:08.395056+00
+909d9d68-2eff-4900-bcfd-568a27a70c54	\N	\N	info	Gas fee 0.5958 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:43:44.022065+00
+73941d02-da0e-4796-84d2-aca36d02112f	\N	\N	info	Gas fee 0.4667 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:44:18.569431+00
+71e44a46-91e5-4fd2-9c99-1dd8b3ef5f95	\N	\N	info	Gas fee 0.3697 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:44:53.023713+00
+320024e0-47d1-4e1c-a0cf-61a381449f3e	\N	\N	info	Gas fee 0.4219 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:45:24.703363+00
+85d13cef-9c7a-431e-8af8-c6ce58773adb	\N	\N	info	Gas fee 0.3994 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:45:56.414377+00
+f4302e9c-077e-45ed-895e-03bfb3e62151	\N	\N	info	Gas fee 0.3591 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:46:30.798901+00
+0f251628-5bb9-40e1-ad09-a1a4ed99bd6a	\N	\N	info	Gas fee 0.3678 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:47:04.6458+00
+372e6647-ca21-4bff-8dfe-dbe5998a0758	\N	\N	info	Gas fee 0.4613 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:47:42.139953+00
+7bd4aabf-a162-416c-a4d8-773c26ae5636	\N	\N	info	Gas fee 0.3866 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:48:14.399352+00
+eb35fd30-ce91-4efc-b46e-e1383a758c0a	\N	\N	info	Gas fee 0.3517 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:48:53.131422+00
+37586482-4a8d-44fd-9429-1c5b4c8f0c91	\N	\N	warn	Could not read CC network gas fee via account 'miracledev': CantexAPIError: API error 500: <!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the s	2026-04-28 12:49:29.397418+00
+e097d0b4-f76a-407c-8e38-b11f5972e932	\N	\N	info	Gas fee 0.3863 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:49:38.07344+00
+ffe305a9-84c4-4023-81c5-a1c565e5d1fd	\N	\N	info	Gas fee 0.4221 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:50:09.970114+00
+7644063c-a67a-460c-8955-5587323b56b1	\N	\N	info	Gas fee 0.3318 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:50:41.575497+00
+d7c12243-3298-4534-850d-952fe494b6c8	\N	\N	info	Gas fee 0.5839 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:51:13.578292+00
+5a80d791-3700-4997-ad9c-72fe318f4dc2	\N	\N	info	Gas fee 0.5275 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:51:49.50996+00
+4d9fdf2f-80ed-4524-8f08-61e0c4b45d86	\N	\N	info	Gas fee 0.4580 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:52:30.286411+00
+0c094af5-4a86-4837-bfdb-12c4e1a85065	\N	\N	info	Gas fee 0.3442 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:53:01.94136+00
+b0b286f8-1cc2-4dd3-9d79-72c95ece2b44	\N	\N	info	Gas fee 0.5317 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:53:40.502003+00
+b976e21a-7fa4-47c4-9f62-4e15e0e03eca	\N	\N	info	Gas fee 0.4450 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:54:15.167687+00
+c5230775-5e6e-4479-9895-573354e18f50	\N	\N	info	Gas fee 0.3688 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:54:46.253073+00
+fc106077-99ca-444a-a065-8f655151cd5b	\N	\N	info	Gas fee 0.3516 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:55:18.407041+00
+cd5710f6-8fc9-460f-a9ab-3895a633323d	\N	\N	info	Gas fee 0.3572 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:55:48.579468+00
+21643660-b0e1-4ac6-9f43-fe0b89a29f0e	\N	\N	info	Gas fee 0.4732 CC exceeds ceiling 0.241000 CC; holding	2026-04-28 12:56:19.487778+00
+241daf38-9903-4653-a2fd-03664d37beb3	\N	\N	info	Gas fee 0.3702 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:56:53.122356+00
+0c8edc99-b3e3-447e-818d-ca2391b4e4ea	\N	\N	info	Gas fee 0.4761 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:57:27.363249+00
+3084f87f-58ce-4db7-83ad-ef3435971181	\N	\N	info	Gas fee 0.3957 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:58:06.670106+00
+e8725bdc-9d8b-40ca-acc9-0a48eff0bca2	\N	\N	info	Gas fee 0.3873 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:58:38.560507+00
+18f567d9-75ac-4d37-a14e-726a8699dfaa	\N	\N	info	Gas fee 0.4302 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:59:11.798957+00
+84f8f3e7-59b8-47e1-927f-7ce44d341c2f	\N	\N	info	Gas fee 0.3522 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 12:59:45.4854+00
+b0a52e79-2005-4894-b600-b5d67360c8b5	\N	\N	info	Gas fee 0.3486 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:00:16.598414+00
+4a6d5b18-20e7-47ed-88df-25307f3225f3	\N	\N	info	Gas fee 0.4984 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:00:47.072702+00
+94006473-2ba1-4660-b83d-0380a277b3f8	\N	\N	info	Gas fee 0.4821 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:01:19.790773+00
+d5a591f2-e4fe-4846-9088-cc6505ec392f	\N	\N	info	Gas fee 0.4738 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:01:58.898138+00
+7a042127-67d8-4db2-b990-5723acd87a83	\N	\N	info	Gas fee 0.4793 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:02:34.00171+00
+ee848e5c-c9b7-4875-a2aa-8bace2d7955f	\N	\N	info	Gas fee 0.4492 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:03:07.556551+00
+9a0a6b5f-5cf3-43fc-97f6-9195b4f308cd	\N	\N	info	Gas fee 0.9900 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:03:37.697025+00
+29bfcc5e-0701-4378-9f9a-0d0f100a9458	\N	\N	info	Gas fee 1.0210 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:04:09.351116+00
+6b086df2-d08c-41ce-93a4-76c84f1c24fa	\N	\N	info	Gas fee 1.0552 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:04:41.25586+00
+24f80121-ae22-4f12-a77c-1597c1e67f2e	\N	\N	info	Gas fee 0.7748 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:05:12.857531+00
+58850ba4-038a-43ec-afe9-6eebdd42feed	\N	\N	info	Gas fee 0.6249 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:05:50.999107+00
+01fef43c-4261-4cfc-a807-517d7a487439	\N	\N	info	Gas fee 0.5152 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:06:24.656304+00
+4c6851ac-b00e-498d-82e0-4fe333aa0e0b	\N	\N	info	Gas fee 0.3774 CC exceeds ceiling 0.270000 CC; holding	2026-04-28 13:06:58.927263+00
+d1d5fd48-737c-47df-9198-80a1a9f958f9	\N	\N	info	Gas fee 0.5217 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:07:31.163033+00
+5a7714da-8aac-440c-84eb-0b077217691e	\N	\N	info	Gas fee 0.4211 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:08:04.017072+00
+2e5ff479-1cb5-4041-8a70-d8d7e9db48e0	\N	\N	info	Bot worker started	2026-04-28 13:08:20.693751+00
+4220c235-d68f-48ea-8ee0-45703a59c1c9	\N	\N	info	Gas fee 0.6406 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:08:21.890318+00
+740c227f-1e86-413d-8e57-cc15e8428552	\N	\N	info	Gas fee 0.4000 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:08:39.491096+00
+c8510bd7-3ba8-49a9-96db-655355949a1a	\N	\N	info	Gas fee 0.3715 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:09:04.474722+00
+4d053259-ed0b-4296-b257-db15cc3b878b	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	CC_TO_CBTC failed: CantexAPIError: API error 400: {"detail":"Minimum ticket size is 10 CC, or equivalent in other instruments","error":"Too small amount"}\n	2026-04-28 13:09:18.816216+00
+24ec2fac-0510-4262-a01f-96d6a099cb89	\N	\N	info	Gas fee 0.4954 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:09:23.472399+00
+aa99d562-dc09-4eef-90d8-d1e44a8586f6	\N	\N	info	Gas fee 0.3765 CC exceeds ceiling 0.300000 CC; holding	2026-04-28 13:09:36.685756+00
+9d66fd49-2bfe-4d8d-ac97-13ec35e01494	\N	\N	info	Gas fee 0.4071 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:10:01.079377+00
+1d9ba776-43fb-48ca-b734-78d2dc414ae3	\N	\N	info	Gas fee 0.3484 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:10:08.635408+00
+4c891416-0261-4b17-aefa-70358e6700f7	\N	\N	info	Gas fee 0.4015 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:10:33.559989+00
+0259cc52-49a1-435a-8696-30e41a5424ec	\N	\N	info	Gas fee 0.3401 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:10:40.980571+00
+24b53059-79e7-4a23-81f2-3dee669da6ff	\N	\N	info	Gas fee 0.3903 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:11:05.535444+00
+c09c23a5-dde6-4ed0-aa48-cf488d266a8c	\N	\N	info	Gas fee 0.3254 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:11:13.541948+00
+b80f5e02-269a-4b15-8166-d50048c2a498	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 500: <!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the s	2026-04-28 13:11:21.810562+00
+43160a1c-93da-4f28-9be9-24617248924b	\N	\N	info	Gas fee 0.3589 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:11:41.529174+00
+3964cf2d-eb98-49fd-bd5b-9d06e6df4bb9	\N	\N	info	Gas fee 0.3669 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:11:45.626788+00
+d49f4b6d-be31-488a-8efd-0c0e5a4d84a5	\N	\N	info	Gas fee 0.3475 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:12:17.14251+00
+13189dcf-a390-46da-8e00-dfbdf2486f2b	\N	\N	info	Gas fee 0.3546 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:12:18.056876+00
+cbb2d9b0-855f-48e7-ac5d-38310a2e3884	\N	\N	info	Gas fee 0.3607 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:12:51.67439+00
+fbd6c012-76f5-4d01-bf22-2797ed1a06d4	\N	\N	info	Gas fee 0.3611 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:12:52.021423+00
+9beebe14-18e8-4812-9d50-c4d943ee5be9	\N	\N	info	Gas fee 0.3412 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:13:23.005383+00
+56755e06-5244-48b2-8cc4-1ec4f73c4256	\N	\N	info	Gas fee 0.3469 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:13:25.99799+00
+c6b86cdf-1389-4b2e-bffe-19d90c5d067f	\N	\N	info	Gas fee 0.3931 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:13:53.279535+00
+5a4ce77b-564b-49be-8919-97fa7133f07f	\N	\N	info	Gas fee 0.3795 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:13:57.672698+00
+7778dbbc-bf37-4464-9cd8-f069dbcbbd37	\N	\N	info	Gas fee 0.3600 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:14:27.328437+00
+7fb03189-5299-4146-93e4-c0866c132855	\N	\N	info	Gas fee 0.3448 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:14:33.181956+00
+72cab1b3-35e5-48b4-a249-6b3d88158573	\N	\N	info	Gas fee 0.3608 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:15:02.123577+00
+6ff88bd7-83ae-4275-8019-e17658a19a6e	\N	\N	info	Gas fee 0.3541 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:15:03.504294+00
+03834f16-9c98-463f-b07d-725ae39c1c37	\N	\N	info	Gas fee 0.3689 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:15:34.400457+00
+3680c8b7-4cc3-4640-8593-ba32180fe05e	\N	\N	info	Gas fee 0.3596 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:15:37.44671+00
+32b9b10d-695d-4e1f-8463-077305870fb7	\N	\N	info	Gas fee 0.3826 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:16:07.425222+00
+6fc076e2-79b0-48fb-91af-9ccbfbd7f92e	\N	\N	info	Gas fee 0.3828 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:16:08.013851+00
+a4b1e900-1428-49c5-88a2-e3ca08ea3857	\N	\N	info	Gas fee 0.3523 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:16:40.924063+00
+b1940274-424a-4c7b-91c5-31e46f292c67	\N	\N	info	Gas fee 0.3523 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:16:40.934468+00
+3d84bd54-90c7-4feb-b087-cdf53c162561	\N	\N	info	Gas fee 0.3617 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:17:11.572429+00
+6f809ce4-44d4-4b63-84d7-6c92a61afca8	\N	\N	info	Gas fee 0.3562 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:17:13.663481+00
+7bc38d42-ea34-4cda-bf46-2f7727cdd834	\N	\N	info	Gas fee 0.4076 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:17:45.477756+00
+520f837c-eca0-40bd-9af9-7175b1c0275b	\N	\N	info	Gas fee 0.4079 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:17:46.227766+00
+9a811296-14f5-41cd-8b57-140df843c9a1	\N	\N	info	Gas fee 0.4244 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:18:19.357395+00
+100981b1-7604-4cf3-b75f-1adc44297d88	\N	\N	info	Gas fee 0.4236 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:18:19.720071+00
+2f54197b-0c02-48e9-b747-3f34cf451a7c	\N	\N	info	Gas fee 0.4714 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:18:51.402768+00
+3a4b9f7e-32ce-4812-b379-0128c713a138	\N	\N	info	Gas fee 0.4682 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:18:53.311562+00
+5e14e564-c561-4fde-9588-843e5e874e7a	\N	\N	info	Gas fee 0.3817 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:19:26.212957+00
+9bf3eeb5-e325-499e-89ff-6f0b28c369f4	\N	\N	info	Gas fee 0.3814 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:19:28.641311+00
+98e257fc-76cd-4330-9254-6113d16e26b1	\N	\N	info	Gas fee 0.3631 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:19:59.864397+00
+d98d1c2b-0c2e-494d-adbd-27a29337b3c2	\N	\N	info	Gas fee 0.3630 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:20:00.551421+00
+cb3054b3-b0a2-4be9-86d8-689e16a807f8	\N	\N	info	Gas fee 0.9311 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:20:32.160246+00
+356f007e-725d-47cd-bbed-b83a6211681c	\N	\N	info	Gas fee 0.9165 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:20:37.473269+00
+5c38428d-f97a-454c-87e8-0329175279dc	\N	\N	info	Gas fee 0.3792 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:21:04.587235+00
+3d06bbee-8ed1-4d89-8661-1753a758e032	\N	\N	info	Gas fee 0.4519 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:21:13.142365+00
+fd7c930f-63f6-4455-a907-142439852466	\N	\N	info	Gas fee 0.3569 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:21:41.136577+00
+565f0a75-5986-4ed3-abe1-1737931b1910	\N	\N	info	Gas fee 0.3669 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:21:50.843825+00
+53f938bd-6919-4d22-b22c-e3cd3b0835a3	\N	\N	info	Gas fee 0.5389 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:22:16.686741+00
+3bbef364-c136-45f6-9654-57fbf2f6abc6	\N	\N	info	Gas fee 0.5012 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:22:24.012244+00
+ce1182ed-8e75-4b24-b0a0-0c94f4789e69	\N	\N	info	Gas fee 0.6908 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:22:49.350391+00
+c2e8fa97-f424-4f77-ac2c-d890ac586ea8	\N	\N	info	Gas fee 0.7488 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:22:57.821112+00
+a9166470-5b12-4036-96a0-f26ffe828e37	\N	\N	info	Gas fee 0.6990 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:23:25.77053+00
+240b58dd-84d6-48ef-b40e-a602f4c2b075	\N	\N	info	Gas fee 0.6876 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:23:33.627622+00
+74ca0e1e-0866-4cb6-aae3-7305d6213464	\N	\N	info	Gas fee 0.6672 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:23:59.394789+00
+44c79f25-cee3-454d-9ca3-bf81aaede17e	\N	\N	info	Gas fee 0.6511 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:24:05.87971+00
+40f8ac25-7422-40b0-865d-7a0dc88d6838	\N	\N	info	Gas fee 0.6350 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:24:34.178607+00
+f62dea2d-a336-4f27-ba5f-32fbae42c5d2	\N	\N	info	Gas fee 0.6269 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:24:38.784354+00
+0d0afff3-4690-4594-b8d6-f0c8735477d1	\N	\N	info	Gas fee 0.6082 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:25:08.61736+00
+8e24d99c-3b3d-4deb-9c35-b43d560a268e	\N	\N	info	Gas fee 0.5911 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:25:13.774374+00
+e02d792e-9fbe-4eaf-aa48-300358706228	\N	\N	info	Gas fee 0.3628 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:25:39.066002+00
+a1d7b778-692c-4722-a02c-9b24d2ed9506	\N	\N	info	Gas fee 0.3500 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:26:11.685272+00
+25f19024-6971-4861-a1b5-c673de685127	\N	\N	info	Gas fee 0.7848 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:26:47.226347+00
+332ef2c8-e0eb-4d3e-9664-e01a857ab57f	\N	\N	info	Gas fee 0.7611 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:27:21.042499+00
+dde40df5-9bf3-4d87-b9d5-49044a526a0d	\N	\N	info	Gas fee 0.7702 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:27:51.197808+00
+efc51be2-3189-473b-bd11-43c3307dbaab	\N	\N	info	Gas fee 0.3521 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:25:44.728368+00
+54cda248-2583-4b43-97d7-f5fd055f04f0	\N	\N	info	Gas fee 0.3643 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:26:19.563317+00
+fe53bec0-c85b-429b-a182-b512b15e184a	\N	\N	info	Gas fee 0.7737 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:26:53.270948+00
+220adfbf-196e-42cb-a006-2fa1612fd1f9	\N	\N	info	Gas fee 0.7444 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:27:26.992844+00
+2627bc41-3d0b-44d3-be6e-167b86ef0013	\N	\N	info	Gas fee 0.7550 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:27:59.038259+00
+a790b46c-7fc1-4c55-a474-d2f6f9a87ef1	\N	\N	info	Gas fee 0.5416 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:28:25.790189+00
+6abbf4f5-a49b-4489-b306-4910c70a7b0f	\N	\N	info	Gas fee 0.3931 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:28:30.278585+00
+cf8b8b9f-b15c-4e46-b252-03af18f864a4	\N	\N	info	Gas fee 0.5548 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:29:00.564623+00
+a3b11f10-a025-49bc-b77b-ca2c95d723d8	\N	\N	info	Gas fee 0.5539 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:29:00.765661+00
+40464b46-7463-408e-870d-12acbde453b0	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	error	Cannot refresh balances: CantexAPIError: API error 500: <!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the s	2026-04-28 13:29:29.105955+00
+c5537558-242d-4355-8d5f-c8bbbb60e81e	\N	\N	info	Gas fee 0.4717 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:29:33.851114+00
+cc7b63a9-50e7-485a-b7bf-2ba2d70f33f9	\N	\N	info	Gas fee 0.4703 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:29:34.741729+00
+5ce56997-fdf3-437e-a710-7c96992ca9bc	\N	\N	info	Gas fee 1.0478 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:30:04.26614+00
+0b0577a3-24de-4084-bb5b-3eff5bcc539d	\N	\N	info	Gas fee 0.6366 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:30:08.695991+00
+17de6edb-f083-422e-a42b-b272247813c3	\N	\N	info	Gas fee 0.5376 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:30:36.349924+00
+af29c21f-6ff4-4a98-ae75-a875d908569e	\N	\N	info	Gas fee 0.3886 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:30:41.900178+00
+f15dea0f-158e-405d-b789-745817bb32f2	\N	\N	info	Gas fee 0.4340 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:31:15.09848+00
+f514e6d5-67dc-42a5-87db-b4af181ac19f	\N	\N	info	Gas fee 0.4395 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:31:15.975269+00
+86aca10e-e706-40a7-9706-3b62021386b3	\N	\N	info	Gas fee 0.3605 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:31:47.4676+00
+9e4481fe-474f-4335-a228-b49bfcebdd44	\N	\N	info	Gas fee 0.3619 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:31:47.706982+00
+d77d657a-436f-476d-a81f-f0ec214e6305	\N	\N	info	Gas fee 0.5287 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:32:19.12788+00
+2f192e51-8420-46e3-b1d5-be95e5256777	\N	\N	info	Gas fee 0.5305 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:32:19.423284+00
+0412ba1e-6a48-4574-91b7-1403d4fc7906	\N	\N	info	Bot paused by user (all accounts paused)	2026-04-28 13:32:47.068438+00
+0faf6cfb-5c6b-4c62-97dd-da438dee7f12	\N	\N	info	Bot resumed by user (all accounts resumed)	2026-04-28 13:33:09.398517+00
+eadd3209-ea77-4ae5-af38-d9853219795f	\N	\N	info	Gas fee 0.4422 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:33:11.503582+00
+cf8522c2-50d8-43ee-959b-4a047354bcc5	\N	\N	info	Gas fee 0.4421 CC exceeds ceiling 0.100000 CC; holding	2026-04-28 13:33:11.534319+00
+869af3ea-56be-4e74-a7f0-677f469f908b	\N	\N	info	Bot paused by user (all accounts paused)	2026-04-28 13:33:25.8507+00
+1aba6e26-08b5-4240-a1c4-3c04995a5673	\N	\N	info	Bot worker started	2026-04-29 17:11:52.602066+00
+7b726770-3398-4183-9224-490c783cef3b	\N	\N	info	Bot worker started	2026-04-29 17:26:04.118405+00
+\.
+
+
+--
+-- Data for Name: bot_settings; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.bot_settings (id, max_trades_per_day, swap_mode, poll_interval_sec, take_profit_pct, stop_loss_pct, daily_drawdown_limit_cc, max_cc_per_trade, gas_reserved_cc, max_canton_gas_fee_cc, fee_watch_interval_sec, random_delay_min_sec, random_delay_max_sec, updated_at) FROM stdin;
+singleton	23	USDCx_CBTC_BACK_AND_FORTH	3.000	0.000000	0.000000	0.000000	0.000000	1.000000	0.100000	3.000	10.000	15.000	2026-04-28 13:09:34.945+00
+\.
+
+
+--
+-- Data for Name: bot_state; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.bot_state (id, running, started_at, current_gas_fee_cc, last_swap_at, last_worker_heartbeat_at, total_swaps_all_time, swaps_today_count, swaps_today_date, updated_at) FROM stdin;
+singleton	f	\N	\N	\N	2026-04-29 17:54:21.284389+00	0	0	2026-04-29	2026-04-29 17:54:21.284389+00
+\.
+
+
+--
+-- Data for Name: swaps; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.swaps (id, account_id, account_name, leg, status, sell_amount, received_amount, gas_fee_cc, error, created_at) FROM stdin;
+6ee34bcf-9cd9-4de1-bbec-123cac4e457f	84c7a7cb-be84-4fa6-a3b3-6980c589afc7	miracledev	CC_TO_CBTC	failed	2.669800000000000000	\N	\N	CantexAPIError: API error 400: {"detail":"Minimum ticket size is 10 CC, or equivalent in other instruments","error":"Too small amount"}\n	2026-04-28 13:09:15.945295+00
+\.
+
+
+--
+-- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.accounts
+    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: activity activity_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.activity
+    ADD CONSTRAINT activity_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bot_settings bot_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.bot_settings
+    ADD CONSTRAINT bot_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bot_state bot_state_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.bot_state
+    ADD CONSTRAINT bot_state_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: swaps swaps_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.swaps
+    ADD CONSTRAINT swaps_pkey PRIMARY KEY (id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+

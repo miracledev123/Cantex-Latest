@@ -1,0 +1,22 @@
+error
+54s ago
+CC_TO_CBTC failed: CantexAPIError: API error 400: {"detail":"Minimum ticket size is 10 CC, or equivalent in other instruments","error":"Too small...
+
+This error in my own understanding shows that it wants to swap from CC to CBTC directly, not doing the 2-leg swap transaction. For a swap transaction, it should be 2-leg swap.
+
+Confirm again the 2-leg swap for USDCx <-> CBTC works this way:
+It should first do the first leg: USDCx to CC
+and then the second leg: CC to CBTC  to make it a successful transaction.
+same also for CBTC to USDCx when it wants to do forth, It should first do the first leg: CBTC to CC
+and then the second leg: CC to USDCx to also make it a successful transaction.
+Always make the bot swap all available balance on those tokens when trying to swap. And if any swap to CC is not up to 10 CC, it should not swap. Also, for USDCx and CBTC swaps, use the account balance, but for CC, only use the amount of CC swapped to it. For example, if 2 USDCx equals 15 CC, the 15 CC will be swapped to CBTC in the 2nd leg, but if it's 9, which is less than 10, it shouldn't. The same goes for CBTC, too.
+Reduced activity and swapped logs to 5 at max.
+In the dashboard, the accounts under the account fleet section, the card container should fit the content.
+Remove the canton gas watcher and total swaps from the nav top section and add the canton gas watcher beside the UPTIME card. Since we already have a TOTAL SWAPS card, there's no need for a duplicate.
+The red color for the canton gas watcher when it's below the threshold is too deep and hard to recognize the digits.
+Make the nav links better at the center.
+The canton gas watcher is working well now, but the activity log is not displaying the logs every 3s, just random, and sometimes it takes more than 20s, and sometimes 5minutes.
+Confirm: I hope the swap can work seamlessly, i.e., make it swap instantly with the quoted gas fee.
+
+Also, about your recommendation: The Bot Worker workflow is configured to auto-restart on crash, so within this dev environment, it stays up. For 24/7 production uptime when you publish, deploy as a Reserved VM (not Autoscale) — Autoscale spins workers down when idle, while a Reserved VM keeps the worker continuously polling gas and executing swaps. When you're ready to publish, I can walk you through the Reserved VM setup.
+I noticed that when I publish it, it doesn't work the same way as in this space (dev environment). The worker is offline the first time I pause the bot, and doesn't come back online. If the worker can go offline when the bot is paused and also resume when the bot is resumed would be the best idea. I don't know, fix it in the best way, and let me know if you need anything. Outside the dev environment, which is the production environment, make everything work even if I'm not live/active on the website, maybe my phone is off and can't access it, it should still be working fine if the bot is active. Please if you understand everything i said reply Yes and continue

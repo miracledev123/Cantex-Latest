@@ -1,0 +1,18 @@
+[project]
+name = "cantex-swap-worker"
+version = "0.0.0"
+description = "CANTEX-SWAP bot worker — drives 2-leg swaps for the dashboard"
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "psycopg_pool>=3.2",
+    # cantex_sdk is installed separately from a local source checkout because
+    # it is not published to PyPI. See README in this directory.
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

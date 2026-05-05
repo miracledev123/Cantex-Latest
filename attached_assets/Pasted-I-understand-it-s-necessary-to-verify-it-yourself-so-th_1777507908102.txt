@@ -1,0 +1,82 @@
+I understand it's necessary to verify it yourself so that you can assure me it works and I can also try it out. But before you proceed, please use my Firecrawl API: fc-e682dc08b153444ab09afd26a8f56da5 to crawl cantex.io and docs.cantex.io website for this implementation. If this might help look into these Event Data from Cantex:
+1. From my single last transaction from CC to CBTC:
+Pool.SwapPending: 
+{
+  "id": "089c083e-6f47-45f0-bd1b-85d5d655aee9",
+  "sender": "Cantex::1220cf3942f0ddc4fcaa2307de4429da1b3be7896c26141903a650a186ef53aa5f46",
+  "created_at": "2026-04-29T19:08:35.346132+00:00",
+  "input_instrument_id": {
+    "id": "Amulet",
+    "admin": "DSO::1220b1431ef217342db44d516bb9befde802be7d8899637d290895fa58880f19accc"
+  },
+  "output_instrument_id": {
+    "id": "CBTC",
+    "admin": "cbtc-network::12205af3b949a04776fc48cdcc05a060f6bda2e470632935f375d1049a8546a3b262"
+  }
+}
+Pool.SwapExecuted: 
+{
+  "ticker": {},
+  "swap_details": {
+    "input_amount": "13.6767877459",
+    "output_amount": "0.0000253184",
+    "admin_fee_amount": "0.0006838394",
+    "input_instrument_id": {
+      "id": "Amulet",
+      "admin": "DSO::1220b1431ef217342db44d516bb9befde802be7d8899637d290895fa58880f19accc"
+    },
+    "liquidity_fee_amount": "0.0061545545",
+    "output_instrument_id": {
+      "id": "CBTC",
+      "admin": "cbtc-network::12205af3b949a04776fc48cdcc05a060f6bda2e470632935f375d1049a8546a3b262"
+    }
+  },
+  "ledger_created_at": "2026-04-29T19:11:09.900710+00:00"
+}
+2. From my friend's single transaction (2-leg swap) from USDCx to CBTC:
+Pool.SwapPending: 
+{
+  "id": "94ee0758-09da-4dbf-a24e-a2fd0ac20d4d",
+  "sender": "Cantex::122068a621033041e4692d02d51cbff12a2809650a7e37ac78889d8a02c02f9324c9",
+  "created_at": "2026-04-29T20:19:04.122890+00:00",
+  "input_instrument_id": {
+    "id": "USDCx",
+    "admin": "decentralized-usdc-interchain-rep::12208115f1e168dd7e792320be9c4ca720c751a02a3053c7606e1c1cd3dad9bf60ef"
+  },
+  "output_instrument_id": {
+    "id": "CBTC",
+    "admin": "cbtc-network::12205af3b949a04776fc48cdcc05a060f6bda2e470632935f375d1049a8546a3b262"
+  }
+}
+
+Pool.SwapExecuted: 
+{
+  "ticker": {
+    "ts": "1777493940503",
+    "price": "0.15154",
+    "market": "CC-USDC"
+  },
+  "swap_details": {
+    "input_amount": "18.1436665878",
+    "output_amount": "120.0426214090",
+    "admin_fee_amount": "0.0009071833",
+    "input_instrument_id": {
+      "id": "USDCx",
+      "admin": "decentralized-usdc-interchain-rep::12208115f1e168dd7e792320be9c4ca720c751a02a3053c7606e1c1cd3dad9bf60ef"
+    },
+    "liquidity_fee_amount": "0.0081646500",
+    "output_instrument_id": {
+      "id": "Amulet",
+      "admin": "DSO::1220b1431ef217342db44d516bb9befde802be7d8899637d290895fa58880f19accc"
+    }
+  },
+  "ledger_created_at": "2026-04-29T20:19:37.382350+00:00"
+}
+
+Check the two for difference maybe you might find something helpful, in the event from my friend you'll notice the 20leg swap inside this one transaction happens within a minute. Due to high Canton Gas pls before testing/verifying watch the Canton Gas fee and only carry out your test at 0.35 CC Gas. fee By testing yourself you verify that the bot performs a 2-leg swap for a single transaction instead two done earlier which leads to burning my CC gas fee twice.
+So I confirm you to carry out these (according to you):
+Rewrite the trading loop to call swap(USDCx → CBTC, full_amount) once (single atomic transaction routed through CC by Cantex) instead of two sequential swap calls. This would:
+- Eliminate the leg1/leg2 timing gap entirely — Cantex history shows ONE transaction expanding to two inner legs, exactly how your friend's bot works.
+- Halve the time per round trip.
+- Make the max_cc_per_trade setting irrelevant (CC becomes pure intermediate), so I'd retire that field from the UI.
+ Once it works and you have verified it, let me know.
