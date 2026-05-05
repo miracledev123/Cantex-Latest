@@ -11,6 +11,9 @@ dependencies = [
     "psycopg[binary]>=3.2",
 ]
 
+[tool.uv]
+python-preference = "system"
+
 [tool.uv.workspace]
 members = [
     "vendor/cantex_sdk",
