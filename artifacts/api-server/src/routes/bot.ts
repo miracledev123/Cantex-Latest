@@ -167,6 +167,14 @@ router.post("/bot/toggle", writeLimiter, async (req, res) => {
   res.json(stateToStatus(updated, settings, total, active));
 });
 
+router.post("/bot/sync-balances", writeLimiter, async (_req, res) => {
+  await db
+    .update(botStateTable)
+    .set({ syncBalancesRequestedAt: new Date(), updatedAt: new Date() })
+    .where(eq(botStateTable.id, "singleton"));
+  res.json({ queued: true });
+});
+
 router.get("/activity", requireUuidQuery("accountId"), async (req, res) => {
   const limitRaw = req.query["limit"];
   const offsetRaw = req.query["offset"];

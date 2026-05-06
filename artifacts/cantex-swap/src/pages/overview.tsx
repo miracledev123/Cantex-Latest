@@ -93,7 +93,7 @@ export default function Overview() {
 
   const { data: activityPage } = useListActivity(
     { limit: MAX_LOG_ROWS },
-    { query: { refetchInterval: 3000, queryKey: getListActivityQueryKey({ limit: MAX_LOG_ROWS }) } },
+    { query: { refetchInterval: 2000, queryKey: getListActivityQueryKey({ limit: MAX_LOG_ROWS }) } },
   );
   const allActivity = activityPage?.items ?? [];
 

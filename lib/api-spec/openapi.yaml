@@ -195,6 +195,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/BotStatus"
 
+  /bot/sync-balances:
+    post:
+      operationId: syncBalances
+      tags: [bot]
+      summary: Request an immediate balance refresh for all accounts
+      description: Sets a flag in bot_state; the worker picks it up on its next tick (within fee_watch_interval seconds) and refreshes all account balances from the Cantex API.
+      responses:
+        "200":
+          description: Sync queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncBalancesResult"
+
   /swaps:
     get:
       operationId: listSwaps
@@ -639,6 +653,13 @@ components:
         swap:
           $ref: "#/components/schemas/SwapEvent"
           nullable: true
+
+    SyncBalancesResult:
+      type: object
+      required: [queued]
+      properties:
+        queued:
+          type: boolean
 
     ActivityPage:
       type: object

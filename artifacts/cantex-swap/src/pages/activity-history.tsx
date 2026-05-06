@@ -60,7 +60,7 @@ export default function ActivityHistory() {
   const params = { limit, offset, ...(accountId ? { accountId } : {}) };
   const { data: page, isLoading } = useListActivity(params, {
     query: {
-      refetchInterval: 5000,
+      refetchInterval: 2000,
       queryKey: getListActivityQueryKey(params),
       placeholderData: (prev) => prev,
     },

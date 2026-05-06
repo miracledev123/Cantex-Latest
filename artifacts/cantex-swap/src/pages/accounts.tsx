@@ -1,14 +1,22 @@
 import { useState, useMemo } from "react";
 import { Layout } from "@/components/Layout";
-import { useListAccounts, getListAccountsQueryKey, useGetSettings, getGetSettingsQueryKey } from "@workspace/api-client-react";
+import {
+  useListAccounts,
+  getListAccountsQueryKey,
+  useGetSettings,
+  getGetSettingsQueryKey,
+  useSyncBalances,
+} from "@workspace/api-client-react";
 import { AccountCard } from "@/components/AccountCard";
 import { AddAccountDialog } from "@/components/AddAccountDialog";
 import { Button } from "@/components/ui/button";
-import { Plus, Wallet, Search, X } from "lucide-react";
+import { Plus, Wallet, Search, X, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function Accounts() {
+  const queryClient = useQueryClient();
   const { data: accounts = [], isLoading } = useListAccounts({
     query: {
       refetchInterval: 3000,
@@ -22,6 +30,19 @@ export default function Accounts() {
   const maxTradesPerDay = settings?.maxTradesPerDay ?? 0;
 
   const [search, setSearch] = useState("");
+  const [syncDone, setSyncDone] = useState(false);
+
+  const { mutate: doSync, isPending: isSyncing } = useSyncBalances({
+    mutation: {
+      onSuccess: () => {
+        setSyncDone(true);
+        setTimeout(() => {
+          queryClient.invalidateQueries({ queryKey: getListAccountsQueryKey() });
+          setSyncDone(false);
+        }, 4000);
+      },
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -42,12 +63,25 @@ export default function Accounts() {
             <span className="text-sm text-muted-foreground font-mono">({accounts.length})</span>
           </div>
 
-          <AddAccountDialog>
-            <Button size="sm" className="sm:size-default">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Account
-            </Button>
-          </AddAccountDialog>
+          <div className="flex items-center gap-2">
+            {accounts.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => doSync()}
+                disabled={isSyncing || syncDone}
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
+                {isSyncing ? "Syncing…" : syncDone ? "Synced ✓" : "Force Sync Balances"}
+              </Button>
+            )}
+            <AddAccountDialog>
+              <Button size="sm" className="sm:size-default">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Account
+              </Button>
+            </AddAccountDialog>
+          </div>
         </div>
 
         {/* Search */}

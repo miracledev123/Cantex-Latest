@@ -39,6 +39,7 @@ export const botStateTable = pgTable("bot_state", {
   warmQuoteMisses: integer("warm_quote_misses").notNull().default(0),
   gasDropsTodayCount: integer("gas_drops_today_count").notNull().default(0),
   gasDropsTodayDate: text("gas_drops_today_date"),
+  syncBalancesRequestedAt: timestamp("sync_balances_requested_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

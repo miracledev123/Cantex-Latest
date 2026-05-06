@@ -275,3 +275,7 @@ export type ListActivityParams = {
   offset?: number;
   accountId?: string;
 };
+
+export interface SyncBalancesResult {
+  queued: boolean;
+}

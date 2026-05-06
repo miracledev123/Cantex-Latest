@@ -79,6 +79,13 @@ async def update_heartbeat(
         )
 
 
+async def clear_sync_balances_request(conn: psycopg.AsyncConnection[Any]) -> None:
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "UPDATE bot_state SET sync_balances_requested_at = NULL, updated_at = now() WHERE id = 'singleton'"
+        )
+
+
 async def rollover_state_if_needed(conn: psycopg.AsyncConnection[Any], state: dict[str, Any]) -> dict[str, Any]:
     today = utc_day_str()
     needs = (

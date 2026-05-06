@@ -1176,6 +1176,28 @@ async def tick(pool: AsyncConnectionPool) -> float:
                 if row:
                     all_accounts = [row]
 
+        # Manual balance sync request: if the dashboard user pressed "Force Sync
+        # Balances", the API sets sync_balances_requested_at in bot_state.
+        # We check it here (before the gas poll) so it fires on every tick
+        # regardless of whether the bot is running or gas is above ceiling.
+        _sync_req = state.get("sync_balances_requested_at")
+        if _sync_req is not None:
+            from datetime import timezone as _tz
+            _sync_dt = _sync_req if _sync_req.tzinfo else _sync_req.replace(tzinfo=_tz.utc)
+            _sync_age = (datetime.now(_tz.utc) - _sync_dt).total_seconds()
+            if _sync_age < 60:
+                await dbmod.clear_sync_balances_request(conn)
+                _all_accts_for_sync = await dbmod.fetch_active_accounts(conn)
+                if _all_accts_for_sync:
+                    await asyncio.gather(
+                        *(_refresh_balances_only(pool, acc) for acc in _all_accts_for_sync),
+                        return_exceptions=True,
+                    )
+                    await dbmod.log_activity(
+                        conn, "info",
+                        f"Manual balance sync complete ({len(_all_accts_for_sync)} account(s) refreshed).",
+                    )
+
         # Gas fee: always poll (even when paused) so the dashboard shows it live.
         gas_fee: Decimal | None = None
         gas_error: str | None = None
