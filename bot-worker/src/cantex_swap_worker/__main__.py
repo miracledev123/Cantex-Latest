@@ -1160,6 +1160,7 @@ async def _record_partial_progress(
 
 async def tick(pool: AsyncConnectionPool) -> float:
     global _LAST_OFFLINE_LOG, _LAST_GAS_HOLD_LOG, _LAST_NO_ACCOUNTS_LOG, _LAST_PAUSED_LOG, _LAST_GAS_FEE
+    global _LAST_GAS_DROP_AT, _LAST_GAS_DROP_WALL
 
     async with pool.connection() as conn:
         settings = await dbmod.fetch_settings(conn)
@@ -1300,7 +1301,29 @@ async def tick(pool: AsyncConnectionPool) -> float:
         _CACHED_MAX_GAS = max_gas
         _CACHED_BOT_RUNNING = True
 
-        if gas_fee > max_gas:
+        # ── Grace-window gate ─────────────────────────────────────────────
+        # Gas drops are often shorter than the holding-phase tick (~3 s of
+        # balance-refresh + warm-quote work). By the time the NEW tick starts,
+        # _LAST_GAS_FEE has already rebounded above the ceiling even though
+        # a real sub-ceiling drop just happened.
+        #
+        # If a confirmed gas-drop (GAS_FEE_AT_DROP ≤ max_gas) was detected
+        # within GAS_DROP_GRACE_SEC seconds, we bypass the "holding" branch
+        # and let the trading path run. swap_atomic enforces max_gas_cc at
+        # execution time so no trade can ever land above the ceiling on-chain.
+        # ─────────────────────────────────────────────────────────────────
+        _drop_age = (
+            (_now() - _LAST_GAS_DROP_AT)
+            if _LAST_GAS_DROP_AT is not None
+            else float("inf")
+        )
+        _in_drop_grace = (
+            _drop_age < GAS_DROP_GRACE_SEC
+            and _GAS_FEE_AT_DROP is not None
+            and _GAS_FEE_AT_DROP <= max_gas  # confirmed gas was actually below ceiling
+        )
+
+        if gas_fee > max_gas and not _in_drop_grace:
             if _now() - _LAST_GAS_HOLD_LOG > 10:
                 await dbmod.log_activity(
                     conn, "info", f"Gas fee {gas_fee} CC exceeds ceiling {max_gas} CC; holding"
@@ -1316,6 +1339,15 @@ async def tick(pool: AsyncConnectionPool) -> float:
                 return_exceptions=True,
             )
             return next_tick
+
+        if _in_drop_grace and gas_fee > max_gas:
+            # Log once per grace-window attempt so the activity log shows
+            # the bot is trying — and shows clearly if swap_atomic defers it.
+            await dbmod.log_activity(
+                conn, "info",
+                f"Grace window: gas now {gas_fee} CC (ceiling {max_gas} CC) but drop "
+                f"of {_GAS_FEE_AT_DROP} CC detected {_drop_age:.1f}s ago — attempting trade.",
+            )
 
     # Drop the tick connection before fanning out to per-account workers so
     # the pool isn't pinned by this coroutine while 40 accounts try to grab
@@ -1344,7 +1376,6 @@ async def tick(pool: AsyncConnectionPool) -> float:
     # If this batch was woken early by a gas-drop event, compute and persist
     # the end-to-end reaction time (drop detected → trading batch completed).
     # We consume the globals here so we record at most once per gas-drop event.
-    global _LAST_GAS_DROP_AT, _LAST_GAS_DROP_WALL
     _drop_at_loop = _LAST_GAS_DROP_AT
     _drop_at_wall = _LAST_GAS_DROP_WALL
     if _drop_at_loop is not None and _drop_at_wall is not None:

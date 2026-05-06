@@ -54,7 +54,7 @@ externalPort = 3000
 [userenv]
 
 [userenv.shared]
-KEEPALIVE_URL = "https://cantex-swapzip--bot-2026.replit.app/api/ping"
+KEEPALIVE_URL = "https://cantex-swap--bot-2026.replit.app/api/ping"
 CANTEX_BASE_URL = "https://api.cantex.io"
 
 [userenv.production]
